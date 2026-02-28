@@ -1,0 +1,55 @@
+{% extends 'admin/base_site.html' %}
+
+{% block title %}İşletme Sahibi Oluştur{% endblock %}
+
+{% block content %}
+<div style="padding: 20px; max-width: 600px;">
+    <h1 style="margin-bottom: 30px;">Yeni İşletme Sahibi Oluştur</h1>
+
+    <form method="post"
+        style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        {% csrf_token %}
+
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Kullanıcı Adı *</label>
+            <input type="text" name="username" required
+                style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">E-posta *</label>
+            <input type="email" name="email" required
+                style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Şifre *</label>
+            <input type="password" name="password" required
+                style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Restoran Adı *</label>
+            <input type="text" name="restaurant_name" required
+                style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+        </div>
+
+        <div style="margin-bottom: 30px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Telefon</label>
+            <input type="text" name="phone"
+                style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit"
+                style="background: #4CAF50; color: white; padding: 12px 24px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1;">
+                Oluştur
+            </button>
+            <a href="{% url 'superadmin_dashboard' %}"
+                style="background: #999; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block; text-align: center; flex: 1;">
+                İptal
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends 'admin/base_site.html' %}
+
+{% block title %}İşletme Paneli{% endblock %}
+
+{% block extrastyle %}
+<style>
+    .qr-reset-btn {
+        background: #f44336;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        margin-top: 10px;
+    }
+
+    .qr-reset-btn:hover {
+        background: #d32f2f;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="padding: 20px;">
+    <h1 style="margin-bottom: 30px;">{{ restaurant.name }} - İşletme Paneli</h1>
+
+    <!-- İstatistikler -->
+    <div
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px;">
+        <div
+            style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 10px;">
+            <h3 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Kategori Sayısı</h3>
+            <p style="margin: 0; font-size: 36px; font-weight: bold;">{{ total_categories }}</p>
+        </div>
+
+        <div
+            style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 25px; border-radius: 10px;">
+            <h3 style="margin: 0 0 10px 0; font-size: 14px; opacity: 0.9;">Ürün Sayısı</h3>
+            <p style="margin: 0; font-size: 36px; font-weight: bold;">{{ total_products }}</p>
+        </div>
+    </div>
+
+    <!-- QR Kod Bölümü -->
+    <div
+        style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 40px;">
+        <h2 style="margin-bottom: 20px;">QR Kod Yönetimi</h2>
+        {% if restaurant.qr_code %}
+        <div style="text-align: center;">
+            <img src="{{ restaurant.qr_code.url }}" alt="QR Kod"
+                style="max-width: 300px; border: 2px solid #ddd; border-radius: 10px;">
+            <br>
+            <a href="{{ restaurant.qr_code.url }}" download class="button"
+                style="background: #2196F3; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block; margin-top: 15px;">
+                QR Kodu İndir
+            </a>
+            <button onclick="confirmResetQR()" class="qr-reset-btn">
+                QR Kodu Sıfırla
+            </button>
+        </div>
+        {% else %}
+        <p style="color: #999; text-align: center;">QR kod bulunamadı</p>
+        {% endif %}
+    </div>
+
+    <!-- Hızlı Aksiyonlar -->
+    <div style="margin-bottom: 40px;">
+        <h2 style="margin-bottom: 20px;">Hızlı İşlemler</h2>
+        <a href="{% url 'admin:restaurants_category_add' %}" class="button"
+            style="background: #4CAF50; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
+            + Yeni Kategori Ekle
+        </a>
+        <a href="{% url 'admin:restaurants_product_add' %}" class="button"
+            style="background: #FF9800; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block; margin-left: 10px; font-weight: bold;">
+            + Yeni Ürün Ekle
+        </a>
+        <a href="{% url 'menu' restaurant.slug %}" target="_blank" class="button"
+            style="background: #9C27B0; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block; margin-left: 10px; font-weight: bold;">
+            Menüyü Görüntüle
+        </a>
+    </div>
+
+    <!-- Son Kategoriler -->
+    {% if categories %}
+    <div>
+        <h2 style="margin-bottom: 20px;">Kategorileriniz</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px;">
+            {% for category in categories %}
+            <div
+                style="background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                {% if category.image %}
+                <img src="{{ category.image.url }}" alt="{{ category.name }}"
+                    style="width: 100%; height: 150px; object-fit: cover;">
+                {% else %}
+                <div style="width: 100%; height: 150px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                </div>
+                {% endif %}
+                <div style="padding: 15px;">
+                    <h3 style="margin: 0 0 10px 0;">{{ category.name }}</h3>
+                    <p style="margin: 0; color: #999; font-size: 14px;">{{ category.products.count }} ürün</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- QR Reset Form (gizli) -->
+<form id="resetQRForm" method="post" action="{% url 'reset_qr_code' %}" style="display: none;">
+    {% csrf_token %}
+</form>
+
+<script>
+    function confirmResetQR() {
+        if (confirm('Bu işlemin geri dönüşü yoktur. QR kodunuzu sıfırlamak istediğinize emin misiniz?\n\nMevcut QR kod artık çalışmayacak ve yeni bir kod oluşturulacaktır.')) {
+            document.getElementById('resetQRForm').submit();
+        }
+    }
+</script>
+{% endblock %}

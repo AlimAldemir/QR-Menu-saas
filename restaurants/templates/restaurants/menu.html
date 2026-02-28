@@ -1,0 +1,116 @@
+{% extends 'restaurants/base.html' %}
+
+{% block title %}{{ restaurant.name }} - Dijital Menü{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Gradient animasyonu */
+    @keyframes gradient {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    .animate-gradient {
+        background-size: 200% 200%;
+        animation: gradient 8s ease infinite;
+    }
+
+    .category-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+    }
+
+    .category-card:hover {
+        transform: translateY(-8px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div
+    class="relative bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 animate-gradient text-white overflow-hidden">
+    <div class="absolute inset-0 bg-black opacity-10"></div>
+    <div class="relative max-w-6xl mx-auto px-4 py-12 text-center">
+        <h1 class="text-4xl md:text-5xl font-bold mb-3 drop-shadow-lg">{{ restaurant.name }}</h1>
+        {% if restaurant.description %}
+        <p class="text-lg md:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed">{{ restaurant.description }}</p>
+        {% endif %}
+        <div class="mt-6 inline-flex items-center space-x-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                    d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0zM6 18a1 1 0 001-1v-2.065a8.935 8.935 0 00-2-.712V17a1 1 0 001 1z" />
+            </svg>
+            <span class="text-sm font-medium">Dijital Menü</span>
+        </div>
+    </div>
+</div>
+
+<!-- Menu Content -->
+<div class="max-w-6xl mx-auto px-4 py-8 md:py-12">
+    {% if categories %}
+    <!-- Kategori Butonları Grid -->
+    <div class="mb-8">
+        <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6 text-center">Kategoriler</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            {% for category in categories %}
+            <a href="{% url 'category_detail' restaurant.slug category.slug %}"
+                class="category-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                <!-- Kategori Görseli -->
+                {% if category.image %}
+                <div class="aspect-square overflow-hidden">
+                    <img src="{{ category.image.url }}" alt="{{ category.name }}" class="w-full h-full object-cover">
+                </div>
+                {% else %}
+                <div
+                    class="aspect-square bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center">
+                    <svg class="w-16 h-16 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </div>
+                {% endif %}
+
+                <!-- Kategori Adı -->
+                <div class="p-4 bg-white">
+                    <h3 class="text-lg font-bold text-gray-800 text-center">{{ category.name }}</h3>
+                    <p class="text-sm text-gray-500 text-center mt-1">{{ category.products.count }} ürün</p>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <!-- Boş Menü Mesajı -->
+    <div class="text-center py-20">
+        <div
+            class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-full mb-6">
+            <svg class="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-800 mb-2">Menü Hazırlanıyor</h3>
+        <p class="text-gray-600">Henüz menü öğeleri eklenmemiş. Lütfen daha sonra tekrar kontrol edin.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Footer -->
+<div class="bg-gray-900 text-white py-8 mt-16">
+    <div class="max-w-6xl mx-auto px-4 text-center">
+        <p class="text-gray-400 text-sm">
+            Powered by <span class="font-semibold text-indigo-400">QR Menü SaaS</span>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,364 @@
+{% extends 'business/base.html' %}
+
+{% block extra_head %}
+<style>
+    .order-card {
+        transition: all 0.3s ease;
+    }
+
+    .order-card.new-order {
+        animation: highlight 2s ease;
+    }
+
+    @keyframes highlight {
+
+        0%,
+        100% {
+            background-color: white;
+        }
+
+        50% {
+            background-color: #FEF3C7;
+        }
+    }
+
+    .status-btn {
+        transition: all 0.2s ease;
+    }
+
+    .status-btn:active {
+        transform: scale(0.95);
+    }
+
+    /* Auto-refresh indicator */
+    .refresh-indicator {
+        transition: all 0.3s ease;
+    }
+
+    .refresh-indicator.refreshing {
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        from {
+            transform: rotate(0deg);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* Quick action buttons */
+    .quick-action {
+        min-width: 44px;
+        min-height: 44px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl lg:text-3xl font-bold text-gray-900">Siparişler</h2>
+            <p class="text-gray-600 mt-1">Müşteri siparişlerini yönetin</p>
+        </div>
+
+        <!-- Auto-refresh controls -->
+        <div class="flex items-center space-x-3">
+            <label class="flex items-center space-x-2 cursor-pointer">
+                <input type="checkbox" id="auto-refresh" checked
+                    class="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500">
+                <span class="text-sm text-gray-600">Otomatik yenile</span>
+            </label>
+            <button onclick="refreshOrders()" id="refresh-btn" class="p-2 hover:bg-gray-100 rounded-lg transition">
+                <svg class="refresh-indicator w-5 h-5 text-gray-600" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Filtreler -->
+<div class="bg-white rounded-xl shadow p-3 mb-6 overflow-x-auto">
+    <div class="flex space-x-2 min-w-max">
+        <a href="{% url 'business:orders' %}"
+            class="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap {% if status_filter == 'all' %}bg-indigo-600 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+            Tümü
+        </a>
+        <a href="?status=pending"
+            class="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap {% if status_filter == 'pending' %}bg-yellow-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+            🔔 Bekliyor
+        </a>
+        <a href="?status=preparing"
+            class="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap {% if status_filter == 'preparing' %}bg-blue-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+            👨‍🍳 Hazırlanıyor
+        </a>
+        <a href="?status=ready"
+            class="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap {% if status_filter == 'ready' %}bg-green-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+            ✅ Hazır
+        </a>
+        <a href="?status=delivered"
+            class="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap {% if status_filter == 'delivered' %}bg-gray-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+            📦 Teslim Edildi
+        </a>
+    </div>
+</div>
+
+<!-- Sipariş Listesi -->
+<div class="grid gap-4" id="orders-container">
+    {% for order in orders %}
+    <div class="order-card bg-white rounded-xl shadow hover:shadow-lg transition p-4 lg:p-6" id="order-{{ order.pk }}">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+            <!-- Order Info -->
+            <div class="flex-grow">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <a href="{% url 'business:order_detail' order.pk %}"
+                            class="text-xl lg:text-2xl font-bold text-indigo-600 hover:underline">{{ order.order_number
+                            }}</a>
+                        <p class="text-gray-600 text-sm mt-1">
+                            <span class="inline-flex items-center">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                {{ order.created_at|date:"H:i" }}
+                            </span>
+                            <span class="mx-2">·</span>
+                            <span class="font-semibold">Masa {{ order.table.table_number }}</span>
+                        </p>
+                        {% if order.customer_name %}
+                        <p class="text-sm text-gray-500 mt-1">👤 {{ order.customer_name }}</p>
+                        {% endif %}
+                    </div>
+                    <p class="text-2xl lg:text-3xl font-bold text-gray-900">{{ order.total_price }} ₺</p>
+                </div>
+
+                <!-- Order Items -->
+                <div class="mt-4 border-t pt-4">
+                    <div class="space-y-2">
+                        {% for item in order.items.all %}
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-700">
+                                <span class="font-medium">{{ item.quantity }}×</span> {{ item.product.name }}
+                                {% if item.notes %}<span class="text-gray-400 text-xs">({{ item.notes }})</span>{% endif
+                                %}
+                            </span>
+                            <span class="font-medium text-gray-900">{{ item.get_total_price }} ₺</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if order.notes %}
+                <div class="mt-4 bg-yellow-50 border-l-4 border-yellow-400 p-3 rounded-r">
+                    <p class="text-sm text-yellow-800"><strong>📝 Not:</strong> {{ order.notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="flex flex-row lg:flex-col gap-2 lg:min-w-[140px]">
+                {% if order.status == 'pending' %}
+                <button onclick="updateOrderStatus({{ order.pk }}, 'preparing')"
+                    class="status-btn quick-action flex-1 lg:flex-none flex items-center justify-center space-x-2 bg-blue-500 hover:bg-blue-600 text-white px-4 py-3 rounded-xl font-medium transition">
+                    <span>👨‍🍳</span>
+                    <span>Hazırla</span>
+                </button>
+                <button onclick="updateOrderStatus({{ order.pk }}, 'cancelled')"
+                    class="status-btn quick-action flex-1 lg:flex-none flex items-center justify-center space-x-2 bg-red-100 hover:bg-red-200 text-red-700 px-4 py-3 rounded-xl font-medium transition">
+                    <span>❌</span>
+                    <span>İptal</span>
+                </button>
+                {% elif order.status == 'preparing' %}
+                <button onclick="updateOrderStatus({{ order.pk }}, 'ready')"
+                    class="status-btn quick-action flex-1 lg:flex-none flex items-center justify-center space-x-2 bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-xl font-medium transition">
+                    <span>✅</span>
+                    <span>Hazır</span>
+                </button>
+                {% elif order.status == 'ready' %}
+                <button onclick="updateOrderStatus({{ order.pk }}, 'delivered')"
+                    class="status-btn quick-action flex-1 lg:flex-none flex items-center justify-center space-x-2 bg-gray-700 hover:bg-gray-800 text-white px-4 py-3 rounded-xl font-medium transition">
+                    <span>📦</span>
+                    <span>Teslim Et</span>
+                </button>
+                {% else %}
+                <div class="flex items-center justify-center px-4 py-3 rounded-xl 
+                    {% if order.status == 'delivered' %}bg-gray-100 text-gray-600
+                    {% elif order.status == 'cancelled' %}bg-red-100 text-red-600{% endif %}">
+                    {% if order.status == 'delivered' %}📦 Teslim Edildi{% endif %}
+                    {% if order.status == 'cancelled' %}❌ İptal Edildi{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="text-center py-20 bg-white rounded-xl" id="empty-state">
+        <svg class="w-20 h-20 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <p class="text-gray-500 text-lg">Henüz sipariş yok</p>
+        <p class="text-gray-400 text-sm mt-2">Yeni siparişler otomatik olarak burada görünecek</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Audio element for notification -->
+<audio id="notification-sound" preload="auto">
+    <source
+        src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbsF0pHj+a2NqzZi0bMomi0c6yZTIcO5Cr1dGscDAjOoaq1c2qcTQmPoSo1c2pczclOoam1c6qcjQmPoWn1c2qczUmPoWn1c6qdDUmPoan1c2qczUmPoan1c6qdDUmPoan1c6qczUmPoan1c6qczUmPoan1c6qdDUmPoao1c6qczUmPoao1c6qczUmPoao1c6qczQmPoao1c6qczUmPoao1c6qczUmPoao1c2qczUmPoao1c6qczUmPoao1c6qczUmPoao1c6qczUmPoao1c6qczU="
+        type="audio/wav">
+</audio>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let lastOrderCount = {{ orders| length }};
+    let autoRefreshInterval;
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+        const card = document.getElementById('order-' + orderId);
+
+        fetch(`/business/orders/${orderId}/update-status/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: `status=${newStatus}`
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Smooth transition
+                    card.style.opacity = '0.5';
+                    setTimeout(() => {
+                        location.reload();
+                    }, 300);
+                } else {
+                    alert('Hata: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Bir hata oluştu');
+            });
+    }
+
+    function refreshOrders() {
+        const refreshBtn = document.querySelector('.refresh-indicator');
+        refreshBtn.classList.add('refreshing');
+
+        fetch(window.location.href, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const newOrders = doc.getElementById('orders-container');
+                const currentOrders = document.getElementById('orders-container');
+
+                // Count new orders
+                const newOrderCount = newOrders.querySelectorAll('.order-card').length;
+
+                if (newOrderCount > lastOrderCount) {
+                    // Play notification sound
+                    playNotificationSound();
+
+                    // Show browser notification if permitted
+                    if (Notification.permission === 'granted') {
+                        new Notification('Yeni Sipariş!', {
+                            body: 'Yeni bir sipariş alındı.',
+                            icon: '/static/icon.png'
+                        });
+                    }
+                }
+
+                lastOrderCount = newOrderCount;
+                currentOrders.innerHTML = newOrders.innerHTML;
+
+                refreshBtn.classList.remove('refreshing');
+            })
+            .catch(error => {
+                console.error('Refresh error:', error);
+                refreshBtn.classList.remove('refreshing');
+            });
+    }
+
+    function playNotificationSound() {
+        const audio = document.getElementById('notification-sound');
+        if (audio) {
+            audio.currentTime = 0;
+            audio.play().catch(e => console.log('Audio play failed:', e));
+        }
+    }
+
+    function startAutoRefresh() {
+        if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+        autoRefreshInterval = setInterval(refreshOrders, 10000); // 10 seconds
+    }
+
+    function stopAutoRefresh() {
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+            autoRefreshInterval = null;
+        }
+    }
+
+    // Auto-refresh toggle
+    document.getElementById('auto-refresh').addEventListener('change', function (e) {
+        if (e.target.checked) {
+            startAutoRefresh();
+        } else {
+            stopAutoRefresh();
+        }
+    });
+
+    // Request notification permission
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+    }
+
+    // Start auto-refresh on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        if (document.getElementById('auto-refresh').checked) {
+            startAutoRefresh();
+        }
+    });
+
+    // Stop refresh when page is hidden
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+            stopAutoRefresh();
+        } else if (document.getElementById('auto-refresh').checked) {
+            refreshOrders(); // Immediate refresh when coming back
+            startAutoRefresh();
+        }
+    });
+</script>
+{% endblock %}

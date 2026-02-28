@@ -1,0 +1,172 @@
+{% extends 'restaurants/base.html' %}
+
+{% block title %}Sepetim - {{ restaurant.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .main-content {
+        padding-bottom: 140px;
+    }
+
+    .cart-item {
+        transition: all 0.3s ease;
+    }
+
+    .cart-item.removing {
+        opacity: 0;
+        transform: translateX(-100%);
+    }
+
+    /* Fixed bottom panel */
+    .bottom-panel {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+    }
+
+    /* Quantity adjustment */
+    .qty-control {
+        min-width: 44px;
+        min-height: 44px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="bg-white border-b sticky top-0 z-40">
+    <div class="max-w-lg mx-auto px-4 py-4">
+        <div class="flex items-center space-x-4">
+            <a href="{% url 'menu_table' restaurant.slug table.table_number %}"
+                class="touch-feedback p-2 rounded-full hover:bg-gray-100">
+                <svg class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-xl font-bold text-gray-900">Sepetim</h1>
+                <p class="text-sm text-gray-500">{{ restaurant.name }} · Masa {{ table.table_number }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if cart_items %}
+<div class="main-content max-w-lg mx-auto px-4 py-4">
+    <!-- Cart Items -->
+    <div class="space-y-3">
+        {% for item in cart_items %}
+        <div class="cart-item bg-white rounded-2xl shadow-sm p-4" id="cart-item-{{ item.product.id }}">
+            <div class="flex items-start space-x-3">
+                <!-- Product Image -->
+                {% if item.product.image %}
+                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}"
+                    class="w-20 h-20 object-cover rounded-xl flex-shrink-0">
+                {% else %}
+                <div
+                    class="w-20 h-20 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                {% endif %}
+
+                <!-- Product Info -->
+                <div class="flex-grow min-w-0">
+                    <h3 class="font-bold text-gray-900 truncate">{{ item.product.name }}</h3>
+                    <p class="text-sm text-gray-500">{{ item.product.price }} ₺ × {{ item.quantity }}</p>
+                    {% if item.notes %}
+                    <p class="text-xs text-gray-400 mt-1 italic">{{ item.notes }}</p>
+                    {% endif %}
+
+                    <div class="flex items-center justify-between mt-2">
+                        <span class="text-lg font-bold text-indigo-600">{{ item.item_total }} ₺</span>
+                        <form method="post" action="{% url 'remove_from_cart' item.product.id %}">
+                            {% csrf_token %}
+                            <button type="submit"
+                                class="touch-feedback text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 text-sm font-medium">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Order Notes Section -->
+    <div class="mt-6 bg-white rounded-2xl shadow-sm p-4">
+        <h2 class="font-bold text-gray-900 mb-3">Sipariş Bilgileri</h2>
+        <form method="post" action="{% url 'place_order' %}" id="order-form">
+            {% csrf_token %}
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">İsminiz (Opsiyonel)</label>
+                    <input type="text" name="customer_name" placeholder="Adınız"
+                        class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-base">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Sipariş Notu (Opsiyonel)</label>
+                    <textarea name="notes" rows="2" placeholder="Özel talepleriniz..."
+                        class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-base resize-none"></textarea>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="mt-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+            <span class="text-gray-600">Toplam ({{ cart_items|length }} ürün)</span>
+            <span class="text-2xl font-bold text-indigo-600">{{ total }} ₺</span>
+        </div>
+    </div>
+</div>
+
+<!-- Fixed Bottom Panel -->
+<div class="bottom-panel fixed bottom-0 left-0 right-0 bg-white/95 border-t border-gray-200 z-50">
+    <div class="max-w-lg mx-auto px-4 py-4">
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <p class="text-sm text-gray-500">Toplam</p>
+                <p class="text-2xl font-bold text-gray-900">{{ total }} ₺</p>
+            </div>
+            <button type="submit" form="order-form"
+                class="touch-feedback bg-gradient-to-r from-green-500 to-emerald-600 text-white px-8 py-4 rounded-2xl shadow-lg hover:shadow-xl transition font-bold text-lg flex items-center space-x-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>Sipariş Ver</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- Empty Cart -->
+<div class="max-w-lg mx-auto px-4 py-16 text-center">
+    <div
+        class="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-full mb-6">
+        <svg class="w-12 h-12 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+    </div>
+    <h2 class="text-2xl font-bold text-gray-800 mb-2">Sepetiniz Boş</h2>
+    <p class="text-gray-600 mb-8">Lezzetli yemekler sizi bekliyor!</p>
+    <a href="{% url 'menu_table' restaurant.slug table.table_number %}"
+        class="touch-feedback inline-flex items-center space-x-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-8 py-4 rounded-2xl shadow-lg hover:shadow-xl transition font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <span>Menüye Git</span>
+    </a>
+</div>
+{% endif %}
+{% endblock %}

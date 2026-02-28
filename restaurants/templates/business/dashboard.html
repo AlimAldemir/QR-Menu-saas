@@ -1,0 +1,126 @@
+{% extends 'business/base.html' %}
+
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-3xl font-bold text-gray-900">Hoş Geldiniz!</h2>
+    <p class="text-gray-600 mt-1">İşletmenizin genel durumunu buradan takip edebilirsiniz.</p>
+</div>
+
+<!-- İstatistik Kartları -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl p-6 text-white shadow-lg">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-indigo-100 text-sm">Kategoriler</p>
+                <p class="text-4xl font-bold mt-2">{{ total_categories }}</p>
+            </div>
+            <svg class="w-12 h-12 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+            </svg>
+        </div>
+    </div>
+
+    <div class="bg-gradient-to-br from-pink-500 to-red-600 rounded-xl p-6 text-white shadow-lg">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-pink-100 text-sm">Ürünler</p>
+                <p class="text-4xl font-bold mt-2">{{ total_products }}</p>
+            </div>
+            <svg class="w-12 h-12 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+        </div>
+    </div>
+
+    <div class="bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl p-6 text-white shadow-lg">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-blue-100 text-sm">Masalar</p>
+                <p class="text-4xl font-bold mt-2">{{ total_tables }}</p>
+            </div>
+            <svg class="w-12 h-12 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+        </div>
+    </div>
+
+    <div class="bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl p-6 text-white shadow-lg">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-green-100 text-sm">Bugünkü Gelir</p>
+                <p class="text-4xl font-bold mt-2">{{ today_revenue }} ₺</p>
+            </div>
+            <svg class="w-12 h-12 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+    </div>
+</div>
+
+<!-- Bekleyen Siparişler Uyarısı -->
+{% if pending_orders_count > 0 %}
+<div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6 rounded">
+    <div class="flex items-center">
+        <svg class="w-6 h-6 text-yellow-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <div>
+            <p class="font-bold text-yellow-800">{{ pending_orders_count }} bekleyen sipariş var!</p>
+            <a href="{% url 'business:orders' %}" class="text-yellow-700 underline text-sm">Siparişleri görüntüle →</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Son Siparişler -->
+<div class="bg-white rounded-xl shadow p-6">
+    <h3 class="text-xl font-bold mb-4">Son Siparişler</h3>
+    {% if recent_orders %}
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead>
+                <tr class="border-b">
+                    <th class="text-left py-3 px-4">Sipariş No</th>
+                    <th class="text-left py-3 px-4">Masa</th>
+                    <th class="text-left py-3 px-4">Durum</th>
+                    <th class="text-left py-3 px-4">Tutar</th>
+                    <th class="text-left py-3 px-4">Zaman</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in recent_orders %}
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="py-3 px-4">
+                        <a href="{% url 'business:order_detail' order.pk %}"
+                            class="text-indigo-600 hover:underline font-medium">
+                            {{ order.order_number }}
+                        </a>
+                    </td>
+                    <td class="py-3 px-4">Masa {{ order.table.table_number }}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-medium
+                            {% if order.status == 'pending' %}bg-yellow-100 text-yellow-800
+                            {% elif order.status == 'preparing' %}bg-blue-100 text-blue-800
+                            {% elif order.status == 'ready' %}bg-green-100 text-green-800
+                            {% elif order.status == 'delivered' %}bg-gray-100 text-gray-800
+                            {% else %}bg-red-100 text-red-800{% endif %}">
+                            {{ order.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-bold">{{ order.total_price }} ₺</td>
+                    <td class="py-3 px-4 text-gray-600 text-sm">{{ order.created_at|date:"d/m/Y H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-gray-500 text-center py-8">Henüz sipariş yok.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends 'business/base.html' %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <div>
+        <h2 class="text-3xl font-bold text-gray-900">Kategoriler</h2>
+        <p class="text-gray-600 mt-1">Menü kategorilerinizi yönetin</p>
+    </div>
+    <button onclick="document.getElementById('addModal').classList.remove('hidden')"
+        class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-3 rounded-lg hover:shadow-lg transition font-medium">
+        + Yeni Kategori
+    </button>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for category in categories %}
+    <div class="bg-white rounded-xl shadow hover:shadow-lg transition overflow-hidden">
+        {% if category.image %}
+        <img src="{{ category.image.url }}" alt="{{ category.name }}" class="w-full h-48 object-cover">
+        {% else %}
+        <div class="w-full h-48 bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center">
+            <svg class="w-20 h-20 text-white opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+            </svg>
+        </div>
+        {% endif %}
+
+        <div class="p-6">
+            <h3 class="text-xl font-bold text-gray-900 mb-2">{{ category.name }}</h3>
+            <p class="text-gray-600 text-sm mb-4">{{ category.product_count }} ürün · Sıra: {{ category.order }}</p>
+
+            <div class="flex space-x-2">
+                <button onclick="editCategory({{ category.id }}, '{{ category.name }}', {{ category.order }})"
+                    class="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm">
+                    Düzenle
+                </button>
+                <form method="post" action="{% url 'business:category_delete' category.id %}"
+                    onsubmit="return confirm('{{ category.name }} kategorisini silmek istediğinize emin misiniz?');"
+                    class="flex-1">
+                    {% csrf_token %}
+                    <button type="submit"
+                        class="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition text-sm">
+                        Sil
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-span-full text-center py-20 bg-white rounded-xl">
+        <svg class="w-20 h-20 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+        </svg>
+        <p class="text-gray-500 text-lg">Henüz kategori eklenmemiş</p>
+        <button onclick="document.getElementById('addModal').classList.remove('hidden')"
+            class="mt-4 text-indigo-600 hover:underline">
+            İlk kategoriyi ekle →
+        </button>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Add Modal -->
+<div id="addModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4">
+        <h3 class="text-2xl font-bold mb-4">Yeni Kategori</h3>
+        <form method="post" action="{% url 'business:category_create' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Kategori Adı *</label>
+                <input type="text" name="name" required
+                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Sıra</label>
+                <input type="number" name="order" value="0"
+                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+            <div class="mb-6">
+                <label class="block text-sm font-medium mb-2">Görsel</label>
+                <input type="file" name="image" accept="image/*" class="w-full px-4 py-2 border rounded-lg">
+            </div>
+            <div class="flex space-x-3">
+                <button type="submit"
+                    class="flex-1 bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700">Oluştur</button>
+                <button type="button" onclick="document.getElementById('addModal').classList.add('hidden')"
+                    class="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400">İptal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4">
+        <h3 class="text-2xl font-bold mb-4">Kategori Düzenle</h3>
+        <form method="post" id="editForm" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Kategori Adı *</label>
+                <input type="text" name="name" id="editName" required
+                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Sıra</label>
+                <input type="number" name="order" id="editOrder"
+                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+            <div class="mb-6">
+                <label class="block text-sm font-medium mb-2">Yeni Görsel</label>
+                <input type="file" name="image" accept="image/*" class="w-full px-4 py-2 border rounded-lg">
+            </div>
+            <div class="flex space-x-3">
+                <button type="submit"
+                    class="flex-1 bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700">Güncelle</button>
+                <button type="button" onclick="document.getElementById('editModal').classList.add('hidden')"
+                    class="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400">İptal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function editCategory(id, name, order) {
+        document.getElementById('editForm').action = '/business/categories/' + id + '/edit/';
+        document.getElementById('editName').value = name;
+        document.getElementById('editOrder').value = order;
+        document.getElementById('editModal').classList.remove('hidden');
+    }
+</script>
+{% endblock %}

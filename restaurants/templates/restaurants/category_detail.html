@@ -1,0 +1,285 @@
+{% extends 'restaurants/base.html' %}
+
+{% block title %}{{ category.name }} - {{ restaurant.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    @keyframes gradient {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    .animate-gradient {
+        background-size: 200% 200%;
+        animation: gradient 8s ease infinite;
+    }
+
+    .product-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @media (hover: hover) {
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+    }
+
+    /* Bottom navigation padding */
+    .main-content {
+        padding-bottom: 120px;
+    }
+
+    /* Quantity selector styles */
+    .qty-btn {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        font-weight: bold;
+        border-radius: 12px;
+        transition: all 0.2s;
+    }
+
+    .qty-btn:active {
+        transform: scale(0.95);
+    }
+
+    /* Add to cart animation */
+    @keyframes addToCart {
+        0% {
+            transform: scale(1);
+        }
+
+        50% {
+            transform: scale(1.1);
+        }
+
+        100% {
+            transform: scale(1);
+        }
+    }
+
+    .add-animation {
+        animation: addToCart 0.3s ease;
+    }
+
+    /* Bottom nav blur effect */
+    .bottom-nav {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Category Hero - Kompakt mobil tasarım -->
+<div class="relative overflow-hidden">
+    {% if category.image %}
+    <div class="h-48 md:h-72 relative">
+        <img src="{{ category.image.url }}" alt="{{ category.name }}" class="w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
+        <div class="absolute inset-0 flex flex-col justify-end p-4 md:p-8">
+            <h1 class="text-3xl md:text-5xl font-bold text-white mb-1">{{ category.name }}</h1>
+            <p class="text-white/80 text-sm md:text-base">{{ restaurant.name }}</p>
+        </div>
+        <!-- Geri butonu -->
+        <a href="{% url 'menu_table' restaurant.slug table.table_number %}"
+            class="absolute top-4 left-4 touch-feedback bg-black/30 backdrop-blur-sm text-white p-2 rounded-full">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+        </a>
+    </div>
+    {% else %}
+    <div
+        class="bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 animate-gradient text-white py-12 md:py-16 relative">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <h1 class="text-3xl md:text-5xl font-bold mb-1">{{ category.name }}</h1>
+            <p class="text-white/80 text-sm md:text-base">{{ restaurant.name }}</p>
+        </div>
+        <!-- Geri butonu -->
+        <a href="{% url 'menu_table' restaurant.slug table.table_number %}"
+            class="absolute top-4 left-4 touch-feedback bg-white/20 backdrop-blur-sm text-white p-2 rounded-full">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Products Grid - Mobil optimize -->
+<div class="main-content max-w-6xl mx-auto px-4 py-4 md:py-8">
+    {% if products %}
+    <p class="text-gray-500 text-sm mb-4">{{ products|length }} ürün</p>
+
+    <div class="space-y-4">
+        {% for product in products %}
+        <div class="product-card bg-white rounded-2xl shadow-md overflow-hidden" id="product-{{ product.id }}">
+            <div class="flex">
+                <!-- Ürün Görseli -->
+                {% if product.image %}
+                <div class="w-28 h-28 md:w-40 md:h-40 flex-shrink-0">
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-full object-cover"
+                        loading="lazy">
+                </div>
+                {% endif %}
+
+                <!-- Ürün Bilgileri -->
+                <div class="flex-grow p-4 flex flex-col justify-between min-w-0">
+                    <div>
+                        <div class="flex justify-between items-start gap-2">
+                            <h3 class="text-lg md:text-xl font-bold text-gray-900 truncate">{{ product.name }}</h3>
+                        </div>
+                        {% if product.description %}
+                        <p class="text-gray-500 text-sm mt-1 line-clamp-2">{{ product.description }}</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Fiyat ve Sepete Ekle -->
+                    {% if table %}
+                    <div class="flex items-center justify-between mt-3 gap-3">
+                        <!-- Fiyat -->
+                        <span class="text-xl md:text-2xl font-bold text-indigo-600 whitespace-nowrap">
+                            {{ product.price }} ₺
+                        </span>
+
+                        <!-- Miktar + Sepete Ekle -->
+                        <div class="flex items-center space-x-2">
+                            <div class="flex items-center bg-gray-100 rounded-xl">
+                                <button type="button" onclick="decreaseQty({{ product.id }})"
+                                    class="qty-btn text-gray-600 hover:bg-gray-200">−</button>
+                                <input type="number" min="1" value="1" id="qty-{{ product.id }}"
+                                    class="w-12 text-center font-bold bg-transparent border-none focus:outline-none text-lg">
+                                <button type="button" onclick="increaseQty({{ product.id }})"
+                                    class="qty-btn text-gray-600 hover:bg-gray-200">+</button>
+                            </div>
+                            <button onclick="addToCart({{ product.id }})" id="add-btn-{{ product.id }}"
+                                class="touch-feedback bg-gradient-to-r from-green-500 to-emerald-600 text-white p-3 rounded-xl shadow-lg">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <span class="text-xl font-bold text-indigo-600 mt-2">{{ product.price }} ₺</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Boş durum -->
+    <div class="text-center py-16">
+        <div
+            class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-full mb-6">
+            <svg class="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+            </svg>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-800 mb-2">Henüz Ürün Yok</h3>
+        <p class="text-gray-600">Bu kategoride henüz ürün eklenmemiş.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Fixed Bottom Navigation -->
+{% if table %}
+<div class="bottom-nav fixed bottom-0 left-0 right-0 bg-white/90 border-t border-gray-200 z-50">
+    <div class="max-w-lg mx-auto px-4 py-3">
+        <div class="flex items-center justify-between">
+            <!-- Geri Butonu -->
+            <a href="{% url 'menu_table' restaurant.slug table.table_number %}"
+                class="touch-feedback flex items-center space-x-2 text-gray-600 px-4 py-2 rounded-xl hover:bg-gray-100">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span class="font-medium">Menü</span>
+            </a>
+
+            <!-- Cart Button -->
+            <a href="{% url 'view_cart' %}" id="cart-button"
+                class="touch-feedback flex items-center space-x-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-5 py-3 rounded-full shadow-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <span class="font-bold">Sepet</span>
+                <span id="cart-count"
+                    class="bg-white text-indigo-600 text-xs font-bold px-2 py-1 rounded-full min-w-[24px] text-center {% if cart_count == 0 %}hidden{% endif %}">{{
+                    cart_count }}</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if table %}
+<script>
+    function increaseQty(productId) {
+        const input = document.getElementById('qty-' + productId);
+        input.value = parseInt(input.value) + 1;
+    }
+
+    function decreaseQty(productId) {
+        const input = document.getElementById('qty-' + productId);
+        if (parseInt(input.value) > 1) {
+            input.value = parseInt(input.value) - 1;
+        }
+    }
+
+    function addToCart(productId) {
+        const quantity = document.getElementById('qty-' + productId).value;
+        const addBtn = document.getElementById('add-btn-' + productId);
+
+        // Animation
+        addBtn.classList.add('add-animation');
+        setTimeout(() => addBtn.classList.remove('add-animation'), 300);
+
+        fetch('/cart/add/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: `product_id=${productId}&quantity=${quantity}`
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+
+                    // Update cart count
+                    const cartCount = document.getElementById('cart-count');
+                    cartCount.textContent = data.cart_count;
+                    cartCount.classList.remove('hidden');
+
+                    // Reset quantity
+                    document.getElementById('qty-' + productId).value = 1;
+                } else {
+                    showToast('Hata: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('Bir hata oluştu', 'error');
+            });
+    }
+</script>
+{% endif %}
+{% endblock %}

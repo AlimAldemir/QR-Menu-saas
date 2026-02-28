@@ -1,0 +1,166 @@
+{% extends 'restaurants/base.html' %}
+
+{% block title %}{{ restaurant.name }} - Masa {{ table.table_number }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    @keyframes gradient {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    .animate-gradient {
+        background-size: 200% 200%;
+        animation: gradient 8s ease infinite;
+    }
+
+    .category-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .category-card:active {
+        transform: scale(0.96);
+    }
+
+    @media (hover: hover) {
+        .category-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+    }
+
+    /* Bottom navigation için padding */
+    .main-content {
+        padding-bottom: 100px;
+    }
+
+    /* Bottom nav blur effect */
+    .bottom-nav {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section - Mobil optimize -->
+<div
+    class="relative bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 animate-gradient text-white overflow-hidden">
+    <div class="absolute inset-0 bg-black opacity-10"></div>
+    <div class="relative max-w-6xl mx-auto px-4 py-8 md:py-12 text-center">
+        <h1 class="text-3xl md:text-5xl font-bold mb-2 drop-shadow-lg">{{ restaurant.name }}</h1>
+        <div class="inline-flex items-center space-x-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" clip-rule="evenodd" />
+            </svg>
+            <span class="text-lg font-semibold">Masa {{ table.table_number }}</span>
+        </div>
+        {% if restaurant.description %}
+        <p class="text-base md:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed mt-3">{{ restaurant.description
+            }}</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Menu Content -->
+<div class="main-content max-w-6xl mx-auto px-4 py-6 md:py-12">
+    {% if categories %}
+    <h2 class="text-xl md:text-3xl font-bold text-gray-800 mb-4 md:mb-6">Kategoriler</h2>
+
+    <!-- Kategori Grid - Mobil için 2 sütun -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
+        {% for category in categories %}
+        <a href="{% url 'category_detail' restaurant.slug category.slug %}"
+            class="category-card touch-feedback bg-white rounded-2xl shadow-lg overflow-hidden block">
+            {% if category.image %}
+            <div class="aspect-square overflow-hidden">
+                <img src="{{ category.image.url }}" alt="{{ category.name }}" class="w-full h-full object-cover"
+                    loading="lazy">
+            </div>
+            {% else %}
+            <div class="aspect-square bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center">
+                <svg class="w-12 h-12 md:w-16 md:h-16 text-white opacity-80" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </div>
+            {% endif %}
+
+            <div class="p-3 md:p-4 bg-white">
+                <h3 class="text-base md:text-lg font-bold text-gray-800 text-center truncate">{{ category.name }}</h3>
+                <p class="text-xs md:text-sm text-gray-500 text-center mt-1">{{ category.products.count }} ürün</p>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Boş durum -->
+    <div class="text-center py-16">
+        <div
+            class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-full mb-6">
+            <svg class="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-800 mb-2">Menü Hazırlanıyor</h3>
+        <p class="text-gray-600">Henüz menü öğeleri eklenmemiş.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Fixed Bottom Navigation -->
+<div class="bottom-nav fixed bottom-0 left-0 right-0 bg-white/90 border-t border-gray-200 z-50 safe-area-inset-bottom">
+    <div class="max-w-lg mx-auto px-4 py-3">
+        <div class="flex items-center justify-between">
+            <!-- Restaurant Info -->
+            <div class="flex items-center space-x-3">
+                <div
+                    class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-gray-800">Masa {{ table.table_number }}</p>
+                    <p class="text-xs text-gray-500">{{ restaurant.name }}</p>
+                </div>
+            </div>
+
+            <!-- Cart Button -->
+            <a href="{% url 'view_cart' %}"
+                class="touch-feedback flex items-center space-x-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-5 py-3 rounded-full shadow-lg hover:shadow-xl transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <span class="font-bold">Sepet</span>
+                {% if cart_count > 0 %}
+                <span
+                    class="bg-white text-indigo-600 text-xs font-bold px-2 py-1 rounded-full min-w-[24px] text-center">{{
+                    cart_count }}</span>
+                {% endif %}
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Footer (scrollable area içinde) -->
+<div class="bg-gray-900 text-white py-6">
+    <div class="max-w-6xl mx-auto px-4 text-center">
+        <p class="text-gray-400 text-xs">
+            Powered by <span class="font-semibold text-indigo-400">QR Menü SaaS</span>
+        </p>
+    </div>
+</div>
+{% endblock %}

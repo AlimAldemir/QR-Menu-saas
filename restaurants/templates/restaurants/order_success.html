@@ -1,0 +1,166 @@
+{% extends 'restaurants/base.html' %}
+
+{% block title %}Sipariş Alındı - {{ order.restaurant.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    @keyframes checkmark {
+        0% {
+            transform: scale(0) rotate(45deg);
+            opacity: 0;
+        }
+
+        50% {
+            transform: scale(1.2) rotate(45deg);
+        }
+
+        100% {
+            transform: scale(1) rotate(0deg);
+            opacity: 1;
+        }
+    }
+
+    .success-animation {
+        animation: checkmark 0.6s ease-out forwards;
+    }
+
+    @keyframes pulse-ring {
+        0% {
+            transform: scale(0.8);
+            opacity: 1;
+        }
+
+        100% {
+            transform: scale(1.5);
+            opacity: 0;
+        }
+    }
+
+    .pulse-ring {
+        animation: pulse-ring 1.5s ease-out infinite;
+    }
+
+    @keyframes confetti {
+        0% {
+            transform: translateY(0) rotate(0deg);
+            opacity: 1;
+        }
+
+        100% {
+            transform: translateY(100vh) rotate(720deg);
+            opacity: 0;
+        }
+    }
+
+    .confetti-piece {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        top: -20px;
+        animation: confetti 3s ease-in-out forwards;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Confetti (optional celebration) -->
+<div id="confetti-container"></div>
+
+<div class="min-h-screen flex items-center justify-center px-4 py-8">
+    <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 max-w-md w-full text-center">
+        <!-- Success Icon with Animation -->
+        <div class="relative inline-flex items-center justify-center mb-6">
+            <div class="absolute w-32 h-32 bg-green-100 rounded-full pulse-ring"></div>
+            <div
+                class="relative inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-green-400 to-emerald-600 rounded-full shadow-lg">
+                <svg class="success-animation w-12 h-12 text-white" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+        </div>
+
+        <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-1">Siparişiniz Alındı!</h1>
+        <p class="text-gray-500 mb-6">Teşekkür ederiz 🎉</p>
+
+        <!-- Order Number -->
+        <div class="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-5 mb-6">
+            <p class="text-sm text-gray-500 mb-1">Sipariş Numaranız</p>
+            <p class="text-2xl md:text-3xl font-bold text-indigo-600 font-mono">{{ order.order_number }}</p>
+        </div>
+
+        <!-- Order Info Grid -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="bg-gray-50 rounded-xl p-4">
+                <p class="text-xs text-gray-400 uppercase tracking-wide">Masa</p>
+                <p class="text-2xl font-bold text-gray-900">{{ order.table.table_number }}</p>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-4">
+                <p class="text-xs text-gray-400 uppercase tracking-wide">Toplam</p>
+                <p class="text-2xl font-bold text-indigo-600">{{ order.total_price }} ₺</p>
+            </div>
+        </div>
+
+        <!-- Status Info -->
+        <div class="bg-blue-50 rounded-2xl p-4 mb-6">
+            <div class="flex items-center justify-center space-x-2 text-blue-700">
+                <div class="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
+                <span class="font-medium">Siparişiniz hazırlanıyor</span>
+            </div>
+            <p class="text-sm text-blue-600 mt-2">Personelimiz en kısa sürede siparişinizi masanıza getirecektir.</p>
+        </div>
+
+        <!-- Order Items Summary -->
+        <div class="border-t pt-5 mb-6">
+            <h3 class="font-bold text-gray-800 mb-3 text-left">Sipariş Özeti</h3>
+            <div class="space-y-2 text-sm">
+                {% for item in order.items.all %}
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">
+                        <span class="font-medium text-gray-900">{{ item.quantity }}×</span> {{ item.product.name }}
+                    </span>
+                    <span class="font-medium text-gray-900">{{ item.get_total_price }} ₺</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="space-y-3">
+            <a href="{% url 'menu_table' order.restaurant.slug order.table.table_number %}"
+                class="touch-feedback block w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl transition">
+                Menüye Dön
+            </a>
+            <button onclick="window.print()"
+                class="touch-feedback block w-full bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200 transition">
+                Siparişi Yazdır
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple confetti effect
+    function createConfetti() {
+        const colors = ['#667eea', '#764ba2', '#10B981', '#F59E0B', '#EF4444'];
+        const container = document.getElementById('confetti-container');
+
+        for (let i = 0; i < 30; i++) {
+            setTimeout(() => {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = Math.random() * 100 + 'vw';
+                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                piece.style.animationDuration = (2 + Math.random() * 2) + 's';
+                container.appendChild(piece);
+
+                setTimeout(() => piece.remove(), 4000);
+            }, i * 50);
+        }
+    }
+
+    // Trigger confetti on page load
+    document.addEventListener('DOMContentLoaded', createConfetti);
+</script>
+{% endblock %}

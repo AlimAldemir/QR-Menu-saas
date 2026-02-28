@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1F2937">
+    <title>{% block title %}{{ restaurant.name }}{% endblock %} - İşletme Paneli</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .active-link {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        /* Mobile menu styles */
+        .mobile-menu {
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+        }
+
+        .mobile-menu.open {
+            transform: translateX(0);
+        }
+
+        .mobile-overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .mobile-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Notification badge pulse */
+        @keyframes pulse-badge {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .badge-pulse {
+            animation: pulse-badge 2s ease-in-out infinite;
+        }
+
+        /* Touch feedback */
+        .touch-feedback:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="bg-gray-50">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Mobile Menu Overlay -->
+        <div id="mobile-overlay" class="mobile-overlay fixed inset-0 bg-black/50 z-40 lg:hidden"
+            onclick="toggleMobileMenu()"></div>
+
+        <!-- Sidebar - Desktop & Mobile -->
+        <aside id="sidebar"
+            class="mobile-menu lg:transform-none fixed lg:relative w-64 h-full bg-gray-900 text-white flex-shrink-0 z-50">
+            <div class="flex flex-col h-full">
+                <div class="p-6 border-b border-gray-800">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h1 class="text-xl font-bold truncate">{{ restaurant.name }}</h1>
+                            <p class="text-gray-400 text-sm mt-1">İşletme Paneli</p>
+                        </div>
+                        <!-- Close button for mobile -->
+                        <button onclick="toggleMobileMenu()" class="lg:hidden p-2 hover:bg-gray-800 rounded-lg">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <nav class="p-4 flex-grow overflow-y-auto">
+                    <a href="{% url 'business:dashboard' %}"
+                        class="touch-feedback flex items-center space-x-3 px-4 py-3 rounded-lg mb-2 hover:bg-gray-800 transition {% if request.resolver_match.url_name == 'dashboard' %}active-link{% endif %}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                        <span>Ana Sayfa</span>
+                    </a>
+
+                    <a href="{% url 'business:categories' %}"
+                        class="touch-feedback flex items-center space-x-3 px-4 py-3 rounded-lg mb-2 hover:bg-gray-800 transition {% if 'categories' in request.path %}active-link{% endif %}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                        <span>Kategoriler</span>
+                    </a>
+
+                    <a href="{% url 'business:products' %}"
+                        class="touch-feedback flex items-center space-x-3 px-4 py-3 rounded-lg mb-2 hover:bg-gray-800 transition {% if 'products' in request.path %}active-link{% endif %}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                        </svg>
+                        <span>Ürünler</span>
+                    </a>
+
+                    <a href="{% url 'business:tables' %}"
+                        class="touch-feedback flex items-center space-x-3 px-4 py-3 rounded-lg mb-2 hover:bg-gray-800 transition {% if 'tables' in request.path %}active-link{% endif %}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                        </svg>
+                        <span>Masalar</span>
+                    </a>
+
+                    <a href="{% url 'business:orders' %}"
+                        class="touch-feedback flex items-center justify-between px-4 py-3 rounded-lg mb-2 hover:bg-gray-800 transition {% if 'orders' in request.path %}active-link{% endif %}">
+                        <div class="flex items-center space-x-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                            </svg>
+                            <span>Siparişler</span>
+                        </div>
+                        <!-- Pending orders badge -->
+                        <span id="pending-badge"
+                            class="hidden badge-pulse bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full"></span>
+                    </a>
+                </nav>
+
+                <div class="p-4 border-t border-gray-800">
+                    <div class="flex items-center space-x-3 mb-3">
+                        <div
+                            class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+                            {{ request.user.username|slice:":1"|upper }}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium truncate">{{ request.user.username }}</p>
+                            <p class="text-xs text-gray-400">İşletme Sahibi</p>
+                        </div>
+                    </div>
+                    <a href="/admin/logout/"
+                        class="touch-feedback flex items-center justify-center space-x-2 px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition text-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span>Çıkış</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Mobile Header -->
+            <div class="lg:hidden sticky top-0 z-30 bg-white border-b">
+                <div class="flex items-center justify-between px-4 py-3">
+                    <button onclick="toggleMobileMenu()" class="touch-feedback p-2 hover:bg-gray-100 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <h1 class="font-bold text-gray-900">{{ restaurant.name }}</h1>
+                    <a href="{% url 'business:orders' %}" class="relative p-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        <span id="mobile-pending-badge"
+                            class="hidden absolute -top-1 -right-1 badge-pulse bg-red-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center"></span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+            <div class="p-4">
+                {% for message in messages %}
+                <div
+                    class="mb-2 p-4 rounded-lg {% if message.tags == 'success' %}bg-green-100 text-green-800{% elif message.tags == 'error' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Page Content -->
+            <div class="p-4 lg:p-6">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('open');
+            document.body.classList.toggle('overflow-hidden');
+        }
+
+        // Close menu on resize
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('mobile-overlay').classList.remove('open');
+                document.body.classList.remove('overflow-hidden');
+            }
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>
